@@ -1,0 +1,25 @@
+{
+  "name": "livekit-realavatar",
+  "version": "1.0.0",
+  "description": "LiveKit Real Avatar Application - Real-time video/audio with avatar display",
+  "main": "index.html",
+  "scripts": {
+    "start": "npx http-server -p 8080 -o",
+    "dev": "npx http-server -p 8080"
+  },
+  "keywords": [
+    "livekit",
+    "avatar",
+    "real-time",
+    "video",
+    "webrtc"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "livekit-client": "^2.5.7"
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  }
+}

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LiveKit Real Avatar</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>LiveKit Real Avatar</h1>
+            <div class="connection-status" id="connectionStatus">
+                <span class="status-indicator"></span>
+                <span class="status-text">Disconnected</span>
+            </div>
+        </header>
+
+        <!-- Connection Form -->
+        <div class="connection-panel" id="connectionPanel">
+            <div class="form-group">
+                <label for="serverUrl">LiveKit Server URL</label>
+                <input type="text" id="serverUrl" placeholder="wss://your-server.livekit.cloud" value="ws://localhost:7880">
+            </div>
+            <div class="form-group">
+                <label for="token">Access Token</label>
+                <input type="text" id="token" placeholder="Your LiveKit access token">
+            </div>
+            <div class="form-group">
+                <label for="roomName">Room Name</label>
+                <input type="text" id="roomName" placeholder="my-room" value="test-room">
+            </div>
+            <div class="form-group">
+                <label for="userName">Your Name</label>
+                <input type="text" id="userName" placeholder="Enter your name" value="User">
+            </div>
+            <button class="btn btn-primary" id="connectBtn">Connect to Room</button>
+        </div>
+
+        <!-- Room Controls -->
+        <div class="room-controls hidden" id="roomControls">
+            <div class="controls-group">
+                <button class="btn btn-control" id="toggleVideo">
+                    <span class="icon">📹</span>
+                    <span class="label">Video</span>
+                </button>
+                <button class="btn btn-control" id="toggleAudio">
+                    <span class="icon">🎤</span>
+                    <span class="label">Audio</span>
+                </button>
+                <button class="btn btn-control" id="shareScreen">
+                    <span class="icon">🖥️</span>
+                    <span class="label">Share Screen</span>
+                </button>
+                <button class="btn btn-danger" id="disconnectBtn">
+                    <span class="icon">❌</span>
+                    <span class="label">Disconnect</span>
+                </button>
+            </div>
+            <div class="room-info">
+                <span id="roomNameDisplay"></span>
+                <span id="participantCount">0 participants</span>
+            </div>
+        </div>
+
+        <!-- Avatar Grid -->
+        <div class="avatar-grid" id="avatarGrid">
+            <!-- Avatars will be dynamically added here -->
+        </div>
+
+        <!-- Error Display -->
+        <div class="error-message hidden" id="errorMessage"></div>
+    </div>
+
+    <!-- Import LiveKit SDK from CDN -->
+    <script src="https://unpkg.com/livekit-client/dist/livekit-client.umd.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
