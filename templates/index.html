@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LiveKit Real Avatar</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
 </head>
 <body>
     <div class="container">
@@ -18,14 +18,6 @@
 
         <!-- Connection Form -->
         <div class="connection-panel" id="connectionPanel">
-            <div class="form-group">
-                <label for="serverUrl">LiveKit Server URL</label>
-                <input type="text" id="serverUrl" placeholder="wss://your-server.livekit.cloud" value="ws://localhost:7880">
-            </div>
-            <div class="form-group">
-                <label for="token">Access Token</label>
-                <input type="text" id="token" placeholder="Your LiveKit access token">
-            </div>
             <div class="form-group">
                 <label for="roomName">Room Name</label>
                 <input type="text" id="roomName" placeholder="my-room" value="test-room">
@@ -74,6 +66,6 @@
 
     <!-- Import LiveKit SDK from CDN -->
     <script src="https://unpkg.com/livekit-client/dist/livekit-client.umd.min.js"></script>
-    <script src="app.js"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>

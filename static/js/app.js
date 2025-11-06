@@ -20,8 +20,6 @@ class LiveKitAvatarApp {
             connectionStatus: document.getElementById('connectionStatus'),
             errorMessage: document.getElementById('errorMessage'),
 
-            serverUrl: document.getElementById('serverUrl'),
-            token: document.getElementById('token'),
             roomName: document.getElementById('roomName'),
             userName: document.getElementById('userName'),
 
@@ -50,14 +48,31 @@ class LiveKitAvatarApp {
             this.elements.connectBtn.disabled = true;
             this.elements.connectBtn.textContent = 'Connecting...';
 
-            const serverUrl = this.elements.serverUrl.value.trim();
-            const token = this.elements.token.value.trim();
             const roomName = this.elements.roomName.value.trim();
             const userName = this.elements.userName.value.trim();
 
-            if (!serverUrl || !roomName || !userName) {
+            if (!roomName || !userName) {
                 throw new Error('Please fill in all required fields');
             }
+
+            // Request token from Python backend
+            const response = await fetch('/api/token', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    room_name: roomName,
+                    participant_name: userName
+                })
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || 'Failed to generate token');
+            }
+
+            const { token, url } = await response.json();
 
             // Create room instance
             this.room = new LivekitClient.Room({
@@ -72,8 +87,7 @@ class LiveKitAvatarApp {
             this.setupRoomEvents();
 
             // Connect to room
-            const connectUrl = token ? serverUrl : serverUrl;
-            await this.room.connect(connectUrl, token || undefined, {
+            await this.room.connect(url, token, {
                 autoSubscribe: true,
             });
 

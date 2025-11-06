@@ -1,6 +1,6 @@
 # LiveKit Real Avatar
 
-A real-time video communication application built with LiveKit that displays participants as interactive avatars with video feeds.
+A real-time video communication application built with LiveKit, Python Flask backend, and interactive avatar display for all participants.
 
 ## Features
 
@@ -11,12 +11,21 @@ A real-time video communication application built with LiveKit that displays par
 - Responsive design for mobile and desktop
 - Real-time participant status updates
 - Beautiful gradient UI with smooth animations
+- Secure token generation via Python backend
+- RESTful API for LiveKit token management
+
+## Architecture
+
+- **Backend**: Python Flask server with LiveKit SDK integration
+- **Frontend**: Vanilla JavaScript with LiveKit Client SDK
+- **Real-time**: WebRTC-based video/audio streaming
+- **Security**: Server-side token generation
 
 ## Prerequisites
 
+- Python 3.8 or higher
 - A LiveKit server (local or cloud)
 - Modern web browser with WebRTC support
-- Node.js and npm (for running development server)
 
 ## Quick Start
 
@@ -25,25 +34,45 @@ A real-time video communication application built with LiveKit that displays par
 ```bash
 git clone <repository-url>
 cd LiveKitRealAvatar
-npm install
+
+# Create virtual environment
+python -m venv venv
+
+# Activate virtual environment
+# On Windows:
+venv\Scripts\activate
+# On macOS/Linux:
+source venv/bin/activate
+
+# Install dependencies
+pip install -r requirements.txt
 ```
 
-### 2. Start Development Server
+### 2. Configure Environment
+
+Copy the example environment file and configure:
 
 ```bash
-npm start
+cp .env.example .env
 ```
 
-This will start a local HTTP server on `http://localhost:8080` and open the application in your browser.
+Edit `.env` file:
+
+```bash
+LIVEKIT_URL=ws://localhost:7880
+LIVEKIT_API_KEY=devkey
+LIVEKIT_API_SECRET=secret
+PORT=5000
+DEBUG=True
+```
 
 ### 3. Set Up LiveKit Server
 
-#### Option A: Local Development
+#### Option A: Local Development with Docker
 
 Install and run LiveKit server locally:
 
 ```bash
-# Using Docker
 docker run --rm -p 7880:7880 \
   -p 7881:7881 \
   -p 7882:7882/udp \
@@ -52,51 +81,34 @@ docker run --rm -p 7880:7880 \
   --dev
 ```
 
-Then use these settings in the app:
-- **Server URL**: `ws://localhost:7880`
-- **Token**: Leave empty for dev mode
-- **Room Name**: Any name (e.g., `test-room`)
-
 #### Option B: LiveKit Cloud
 
 1. Sign up at [LiveKit Cloud](https://cloud.livekit.io)
 2. Create a new project
-3. Get your server URL: `wss://your-project.livekit.cloud`
-4. Generate an access token (see below)
+3. Get your credentials:
+   - Server URL: `wss://your-project.livekit.cloud`
+   - API Key and Secret from project settings
+4. Update your `.env` file with these credentials
 
-### 4. Generate Access Token (Production)
+### 4. Run the Application
 
-For production use, generate tokens server-side using LiveKit SDK:
-
-```javascript
-// Node.js example
-const { AccessToken } = require('livekit-server-sdk');
-
-const token = new AccessToken('api-key', 'api-secret', {
-  identity: 'user-identity',
-});
-
-token.addGrant({
-  room: 'room-name',
-  roomJoin: true,
-  canPublish: true,
-  canSubscribe: true,
-});
-
-const jwt = token.toJwt();
+```bash
+python app.py
 ```
+
+The application will start on `http://localhost:5000`
 
 ## Usage
 
 ### Connecting to a Room
 
-1. Open the application in your browser
+1. Open `http://localhost:5000` in your browser
 2. Fill in the connection form:
-   - **LiveKit Server URL**: Your LiveKit server address
-   - **Access Token**: JWT token (optional for dev mode)
-   - **Room Name**: Name of the room to join
+   - **Room Name**: Name of the room to join (e.g., "test-room")
    - **Your Name**: Display name for your avatar
 3. Click "Connect to Room"
+
+The Python backend will automatically generate a secure access token and connect you to the LiveKit server.
 
 ### Controls
 
@@ -119,56 +131,133 @@ The avatar grid displays:
 
 ```
 LiveKitRealAvatar/
-├── index.html          # Main HTML interface
-├── app.js              # LiveKit integration and app logic
-├── styles.css          # UI styling and animations
-├── package.json        # Project dependencies
-├── config.example.js   # Configuration template
-└── README.md          # This file
+├── app.py                 # Flask server with LiveKit integration
+├── requirements.txt       # Python dependencies
+├── .env.example          # Environment configuration template
+├── .gitignore            # Git ignore rules
+├── README.md             # This file
+├── templates/
+│   └── index.html        # Main application interface
+└── static/
+    ├── css/
+    │   └── styles.css    # UI styling and animations
+    └── js/
+        └── app.js        # LiveKit client integration
 ```
 
-## Configuration
+## API Endpoints
 
-Copy `config.example.js` to customize default settings:
+### POST /api/token
 
-```javascript
-const config = {
-    serverUrl: 'ws://localhost:7880',
-    token: '',
-    room: {
-        name: 'test-room',
-        adaptiveStream: true,
-        dynacast: true
-    }
-};
+Generate a LiveKit access token for a participant.
+
+**Request:**
+```json
+{
+  "room_name": "test-room",
+  "participant_name": "John Doe"
+}
+```
+
+**Response:**
+```json
+{
+  "token": "eyJhbGc...",
+  "url": "ws://localhost:7880",
+  "identity": "John Doe_a1b2c3d4"
+}
+```
+
+### GET /api/health
+
+Health check endpoint.
+
+**Response:**
+```json
+{
+  "status": "healthy",
+  "timestamp": "2025-01-15T10:30:00",
+  "livekit_url": "ws://localhost:7880"
+}
+```
+
+### GET /api/config
+
+Get client configuration.
+
+**Response:**
+```json
+{
+  "livekit_url": "ws://localhost:7880",
+  "requires_token": true
+}
 ```
 
 ## Development
 
-### Running Locally
+### Running in Development Mode
 
 ```bash
-# Install dependencies
-npm install
-
-# Start development server
-npm run dev
+# Ensure DEBUG=True in .env
+python app.py
 ```
 
-### Building for Production
+### Running in Production
 
 For production deployment:
 
-1. Serve the files using any static file server
-2. Ensure HTTPS is enabled (required for WebRTC)
-3. Configure proper CORS headers
-4. Implement server-side token generation
+1. Set `DEBUG=False` in `.env`
+2. Use a production WSGI server like Gunicorn:
 
-### Deployment Options
+```bash
+pip install gunicorn
+gunicorn -w 4 -b 0.0.0.0:5000 app:app
+```
 
-- **Static Hosting**: Deploy to Netlify, Vercel, GitHub Pages
-- **Web Server**: Use Nginx, Apache, or any HTTP server
-- **CDN**: CloudFlare, AWS CloudFront
+### Environment Variables
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `LIVEKIT_URL` | LiveKit server URL | `ws://localhost:7880` |
+| `LIVEKIT_API_KEY` | LiveKit API key | `devkey` |
+| `LIVEKIT_API_SECRET` | LiveKit API secret | `secret` |
+| `PORT` | Server port | `5000` |
+| `DEBUG` | Debug mode | `True` |
+
+## Deployment Options
+
+### Docker
+
+Create a `Dockerfile`:
+
+```dockerfile
+FROM python:3.11-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+EXPOSE 5000
+
+CMD ["gunicorn", "-w", "4", "-b", "0.0.0.0:5000", "app:app"]
+```
+
+Build and run:
+
+```bash
+docker build -t livekit-realavatar .
+docker run -p 5000:5000 --env-file .env livekit-realavatar
+```
+
+### Cloud Platforms
+
+- **Heroku**: Use `Procfile` with `web: gunicorn app:app`
+- **AWS**: Deploy with Elastic Beanstalk or ECS
+- **Google Cloud**: Use Cloud Run or App Engine
+- **DigitalOcean**: Deploy with App Platform
 
 ## Browser Support
 
@@ -183,14 +272,21 @@ For production deployment:
 
 - Ensure browser has permission to access devices
 - Check browser console for errors
-- Verify HTTPS is enabled (required for WebRTC)
+- Verify HTTPS is enabled in production (required for WebRTC)
 
 ### Connection Failed
 
 - Verify LiveKit server is running
-- Check server URL format (ws:// or wss://)
+- Check server URL format in `.env` (ws:// or wss://)
 - Ensure firewall allows WebRTC traffic
-- Validate access token if using authentication
+- Validate API key and secret in `.env`
+- Check Python backend logs for errors
+
+### Token Generation Failed
+
+- Verify `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` are correct
+- Check Python backend is running
+- Review `/api/health` endpoint for server status
 
 ### No Video/Audio from Participants
 
@@ -199,24 +295,21 @@ For production deployment:
 - Test with different network/browser
 - Check LiveKit server logs
 
-## API Reference
+## Security Considerations
 
-### LiveKitAvatarApp Class
-
-Main application class that manages LiveKit connection and UI.
-
-#### Methods
-
-- `connect()` - Connect to LiveKit room
-- `disconnect()` - Leave the room
-- `toggleVideo()` - Toggle local video on/off
-- `toggleAudio()` - Toggle local audio on/off
-- `toggleScreenShare()` - Start/stop screen sharing
+- Never expose API keys/secrets in frontend code
+- Always generate tokens server-side
+- Use HTTPS in production
+- Implement rate limiting for token generation
+- Add authentication/authorization as needed
+- Validate room names and participant names
 
 ## Resources
 
 - [LiveKit Documentation](https://docs.livekit.io)
+- [LiveKit Python SDK](https://docs.livekit.io/server-sdk-python/)
 - [LiveKit Client SDK](https://docs.livekit.io/client-sdk-js/)
+- [Flask Documentation](https://flask.palletsprojects.com/)
 - [WebRTC Documentation](https://webrtc.org)
 
 ## License
