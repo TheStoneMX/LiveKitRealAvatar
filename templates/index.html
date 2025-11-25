@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<!--
+================================================================================
+LiveKit Real Avatar Application - Main HTML Interface
+================================================================================
+
+WHAT THIS FILE DOES:
+-------------------
+This HTML page provides the user interface for a real-time video chat
+application built with LiveKit. It includes:
+- Connection form to join a room
+- Video grid to display all participants
+- Control buttons for video, audio, and screen sharing
+- Status indicators for connection and participants
+
+HOW IT WORKS:
+------------
+1. User opens this page in a web browser
+2. User fills in room name and their name
+3. User clicks "Connect to Room"
+4. JavaScript (app.js) handles the connection logic
+5. Video feeds appear in the avatar grid
+6. User can control their video/audio with buttons
+
+STRUCTURE:
+---------
+- Header: Title and connection status
+- Connection Panel: Form to join a room (hidden after connecting)
+- Room Controls: Buttons for video, audio, screen share (shown after connecting)
+- Avatar Grid: Displays video feeds from all participants
+- Error Display: Shows error messages when something goes wrong
+
+DEPENDENCIES:
+------------
+- styles.css: UI styling and animations
+- app.js: Application logic and LiveKit integration
+- livekit-client SDK: WebRTC and room management (loaded from CDN)
+-->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- Responsive design for mobile devices -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>LiveKit Real Avatar</title>
+
+    <!-- Link to CSS stylesheet (using Flask url_for helper) -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <!--
+    ===========================================================================
+    MAIN CONTAINER
+    ===========================================================================
+    Wraps all content with max-width and centering
+    -->
+    <div class="container">
+
+        <!--
+        =======================================================================
+        HEADER SECTION
+        =======================================================================
+        Displays app title and connection status indicator
+        -->
+        <header>
+            <!-- Application Title -->
+            <h1>LiveKit Real Avatar</h1>
+
+            <!--
+            Connection Status Indicator
+            Shows a colored dot and text to indicate connection state:
+            - Red dot + "Disconnected" when not in a room
+            - Green dot + "Connected" when in a room
+            JavaScript adds/removes "connected" class to change color
+            -->
+            <div class="connection-status" id="connectionStatus">
+                <!-- Animated dot indicator (red by default, green when connected) -->
+                <span class="status-indicator"></span>
+                <!-- Status text (updated by JavaScript) -->
+                <span class="status-text">Disconnected</span>
+            </div>
+        </header>
+
+        <!--
+        =======================================================================
+        CONNECTION FORM PANEL
+        =======================================================================
+        Form for entering room details before joining
+        - Visible by default
+        - Hidden by JavaScript after successful connection
+        - Re-shown when user disconnects
+        -->
+        <div class="connection-panel" id="connectionPanel">
+            <!--
+            Room Name Input
+            Users joining the same room name will see each other
+            Think of it like a meeting room number
+            -->
+            <div class="form-group">
+                <label for="roomName">Room Name</label>
+                <input
+                    type="text"
+                    id="roomName"
+                    placeholder="my-room"
+                    value="test-room">
+            </div>
+
+            <!--
+            User Name Input
+            Display name shown to other participants
+            Backend will append random characters to ensure uniqueness
+            -->
+            <div class="form-group">
+                <label for="userName">Your Name</label>
+                <input
+                    type="text"
+                    id="userName"
+                    placeholder="Enter your name"
+                    value="User">
+            </div>
+
+            <!--
+            Connect Button
+            When clicked:
+            1. JavaScript validates inputs
+            2. Calls Python backend for token
+            3. Connects to LiveKit server
+            4. Enables camera/microphone
+            Button is disabled during connection process
+            -->
+            <button class="btn btn-primary" id="connectBtn">
+                Connect to Room
+            </button>
+        </div>
+
+        <!--
+        =======================================================================
+        ROOM CONTROLS PANEL
+        =======================================================================
+        Control buttons shown after connecting to a room
+        - Hidden by default (has "hidden" class)
+        - Shown by JavaScript after successful connection
+        - Hidden again when disconnected
+        -->
+        <div class="room-controls hidden" id="roomControls">
+            <!--
+            Control Buttons Group
+            Primary controls for media management
+            -->
+            <div class="controls-group">
+                <!--
+                Video Toggle Button
+                Turns camera on/off
+                - "active" class added when video is on (default)
+                - Clicking toggles video track enabled/disabled
+                - Stops sending video to others when off
+                -->
+                <button class="btn btn-control" id="toggleVideo">
+                    <span class="icon">📹</span>
+                    <span class="label">Video</span>
+                </button>
+
+                <!--
+                Audio Toggle Button
+                Mutes/unmutes microphone
+                - "active" class added when audio is on (default)
+                - Clicking toggles audio track enabled/disabled
+                - Stops sending audio to others when muted
+                -->
+                <button class="btn btn-control" id="toggleAudio">
+                    <span class="icon">🎤</span>
+                    <span class="label">Audio</span>
+                </button>
+
+                <!--
+                Screen Share Button
+                Starts/stops sharing your screen
+                - "active" class added when sharing
+                - Browser will show screen picker dialog when clicked
+                - Other participants will see your screen
+                -->
+                <button class="btn btn-control" id="shareScreen">
+                    <span class="icon">🖥️</span>
+                    <span class="label">Share Screen</span>
+                </button>
+
+                <!--
+                Disconnect Button
+                Leaves the room
+                - Stops all media tracks
+                - Disconnects from LiveKit server
+                - Resets UI to connection form
+                -->
+                <button class="btn btn-danger" id="disconnectBtn">
+                    <span class="icon">❌</span>
+                    <span class="label">Disconnect</span>
+                </button>
+            </div>
+
+            <!--
+            Room Information Display
+            Shows current room name and participant count
+            Updated by JavaScript as participants join/leave
+            -->
+            <div class="room-info">
+                <!-- Room name (e.g., "Room: test-room") -->
+                <span id="roomNameDisplay"></span>
+                <!-- Participant count (e.g., "3 participants") -->
+                <span id="participantCount">0 participants</span>
+            </div>
+        </div>
+
+        <!--
+        =======================================================================
+        AVATAR GRID
+        =======================================================================
+        Container for all participant video feeds
+        - Empty by default
+        - JavaScript dynamically creates video containers here
+        - Uses CSS Grid for responsive layout
+
+        Each participant gets a container with:
+        - Video element (displays their camera feed)
+        - Name overlay (their display name)
+        - Status badges (video on/off, audio on/off)
+        - "You" badge for local user
+
+        Example structure created by JavaScript:
+        <div class="avatar-container">
+            <video class="avatar-video"></video>
+            <div class="avatar-info">
+                <div class="avatar-name">John Doe</div>
+                <div class="avatar-status">
+                    <span class="status-badge">📹 Video On</span>
+                    <span class="status-badge">🎤 Audio On</span>
+                </div>
+            </div>
+            <div class="local-badge">You</div>
+        </div>
+        -->
+        <div class="avatar-grid" id="avatarGrid">
+            <!-- Avatars will be dynamically added here by JavaScript -->
+        </div>
+
+        <!--
+        =======================================================================
+        ERROR MESSAGE DISPLAY
+        =======================================================================
+        Shows error messages to the user
+        - Hidden by default (has "hidden" class)
+        - Shown by JavaScript when errors occur
+        - Examples: "Failed to connect", "Camera permission denied"
+        -->
+        <div class="error-message hidden" id="errorMessage"></div>
+    </div>
+
+    <!--
+    ===========================================================================
+    JAVASCRIPT DEPENDENCIES
+    ===========================================================================
+    Load required JavaScript libraries and application code
+    Order matters: LiveKit SDK must load before app.js
+    -->
+
+    <!--
+    LiveKit Client SDK (from CDN)
+    Provides all WebRTC functionality:
+    - Room management
+    - Track publishing/subscribing
+    - Connection handling
+    - Video/audio capture
+
+    Loaded from unpkg.com CDN for simplicity
+    For production, consider self-hosting for reliability
+    -->
+    <script src="https://unpkg.com/livekit-client/dist/livekit-client.umd.min.js"></script>
+
+    <!--
+    Application Logic (app.js)
+    Our custom code that:
+    - Manages UI interactions
+    - Connects to Python backend for tokens
+    - Handles LiveKit room operations
+    - Creates participant video elements
+    - Manages media track states
+
+    Must load AFTER LiveKit SDK since it depends on it
+    Using Flask url_for helper to generate correct path
+    -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
